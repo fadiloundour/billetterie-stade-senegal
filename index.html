@@ -2664,6 +2664,7 @@ requestAnimationFrame(frame);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>makeSign());
 setTimeout(async()=>{try{renderer.compile(scene,cam);}catch(e){}$('#loader').classList.add('off');state.mode='stadium';if(await openFromHash())return;await goStadium();if(state.mode==='stadium'&&!touring&&(TOUCH||performance.now()-lastInteract>2500))setXray(true);},400);
 window.__stade={seats:NSEAT,blocks:blocks.length,loges:loges.length};
+if(/[#&]cap\b/.test(location.hash))window.__cap={goRoom,goStand,goBlock,goSeat,goLoge,goPitch,goStadium,goFosse,goRoute,routeGo,exitRoute,openTour,openHosp,openAds,openStats,openCompare,setLang,applyEvent,EVENTS,setPMR,setQty,setMatch,setNight,setMood,setXray,lookRotate,blocks,sold,S_row,state,togglePin,loges};
 };
 </script>
 <script>
