@@ -1479,7 +1479,7 @@ const ROOMS={
     plane(W,2.4,std({color:C('#1f2022'),roughness:.7}),s,[0,H-.05,0],[Math.PI/2,0,0]);plane(W,.08,new THREE.MeshBasicMaterial({color:HDR('#ffffff',3),side:DS}),s,[0,H-.07,0],[Math.PI/2,0,0]);
     const warm=new THREE.MeshBasicMaterial({color:HDR('#ffd79a',2.4),side:DS});plane(W,.12,warm,s,[0,H-.6,-7.9],[0,0,0]);
     if(!windowRT)windowRT=renderWindowView();
-    windowMat=new THREE.MeshBasicMaterial({map:windowRT.texture,color:new THREE.Color(1.1,1.1,1.1)});windowMat.color.setScalar(night?.42:1.1);plane(W-.4,3.6,windowMat,s,[0,2.2,7.98],[0,Math.PI,0]);
+    windowMat=new THREE.MeshBasicMaterial({map:windowRT.texture,color:new THREE.Color(1.1,1.1,1.1)});windowMat.color.setRGB(...(night?[.22,.23,.3]:[1.1,1.1,1.1]));plane(W-.4,3.6,windowMat,s,[0,2.2,7.98],[0,Math.PI,0]);
     for(let x=-16.5;x<=16.5;x+=3)B(.12,4.6,.2,std({color:C('#2a2c2e'),metalness:.6,roughness:.3}),x,2.3,7.85,s);
     const yel=std({color:C('#efb21c'),roughness:.55});
     [-12,-4,4,12].forEach(x=>{B(1.2,H,1.2,yel,x,H/2,-5.2,s);plane(1.5,.85,std({color:C('#111'),roughness:.2,metalness:.5}),s,[x,2.4,-4.59],[0,0,0]);plant(s,x+1.2,-5.0,1.2);});
@@ -1853,7 +1853,7 @@ async function goLoge(li){await leaveRoom();clearHover();hideTicket();resetPick(
   if(state.mode!=='loge'||state.loge!==li)return;await settle();lastSnap=await snapshotAsync();if(state.mode!=='loge'||state.loge!==li)return;showTicketLoge(li,lastSnap);setHint('Glissez pour <b>regarder autour</b> de vous');}
 async function goPitch(){await leaveRoom();clearHover();hideTicket();resetPick();dropSeat();if(EV.layout==='football'&&!matchOn){setMatch(true,true);autoMatch=true;}showSold(false);state.mode='pitch';state.stand=null;state.block=null;crumbs();setHint('Face au <b>12e Gaïndé</b> · glissez pour regarder autour');
   setFov(true);return flyTo(new THREE.Vector3(-4,1.75,36.8),new THREE.Vector3(0,9,-60),{ctrl:'look',lift:30});}
-async function goRoom(id,vi=0){if(id==='resto'&&windowRT)try{renderWindowView(windowRT);if(windowMat)windowMat.color.setScalar(night?.42:1.1);}catch(e){}clearHover();hideTicket();resetPick();if(flight&&flight.res){flight.res();flight=null;}
+async function goRoom(id,vi=0){if(id==='resto'&&windowRT)try{renderWindowView(windowRT);if(windowMat)windowMat.color.setRGB(...(night?[.22,.23,.3]:[1.1,1.1,1.1]));}catch(e){}clearHover();hideTicket();resetPick();if(flight&&flight.res){flight.res();flight=null;}
   const R=ROOMS[id];if(!R.data)R.data=R.build();
   await fade(true);state.mode='room';state.room=id;state.roomView=vi;state.stand=null;state.block=null;activeScene=R.data.scene;setGrade('room');
   fovTo=null;cam.fov=portrait()?70:58;cam.updateProjectionMatrix();invalidate();const v=R.data.views[vi];view.pos.set(...v.p);view.look.set(...v.l);view.ctrl='look';
