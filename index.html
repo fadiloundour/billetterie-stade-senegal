@@ -2166,7 +2166,7 @@ var stars=(()=>{const n=1600,p=new Float32Array(n*3),rr=mulberry32(77);for(let i
 let MOOD='day';function setNight(n){night=n;MOOD=n?'night':'day';skyMat.color.set(0xffffff);ROOF_SH.value=n?0:1;if(stars)stars.visible=n;setTimeout(()=>{syncFabs();invalidate();});$('#nightBtn').classList.toggle('on',n);setBtn('#nightBtn',n?'sun':'moon',n?'Jour':'Nuit');
   skyMat.map=n?SKY_N:SKY_D;skyMat.needsUpdate=true;scene.environment=n?ENV_N:ENV_D;scene.fog.color.set(n?0x0a0d16:0xd8cfb8);scene.background.set(n?0x05070d:0x8fb7dc);
   hemi.intensity=n?0.12:0.55;hemi.color.set(n?0x6d84b8:0xbcd6f0);sun.intensity=n?0.15:2.6;sun.color.set(n?0x8aa2ff:0xffd6a6);flood.intensity=n?0.12:0;flood2.intensity=0;spots.forEach(l=>l.visible=n);
-  shell.material=n?shellNight:shellDay;floodMat.color.copy(n?HDR('#ffffff',9):HDR('#bfc4ca',.9));underMat.emissive.copy(n?C('#3a3a40'):C('#8a7553'));
+  shell.material=n?shellNight:shellDay;floodMat.color.copy(n?HDR('#ffffff',9):HDR('#bfc4ca',.9));setTimeout(syncModeUI,0);underMat.emissive.copy(n?C('#3a3a40'):C('#8a7553'));
   groundMat.color.set(n?0x2c2f35:0xffffff);signNight=n;makeSign();if(activeScene===scene)setGrade(n?'night':'day');}
 function evMood(ev){const m=/(\d{1,2}) h/.exec(ev.date||'');const h=m?+m[1]:15;return h>=19?'night':h>=17?'dusk':'day';}
 function setMood(m){setNight(m==='night');if(m!=='dusk')return;MOOD='dusk';skyMat.color.set(0xffc49a);scene.background.set(0xd9a47a);scene.fog.color.set(0xe0b48c);
@@ -2622,6 +2622,7 @@ function buildBlockLabels(){blockLabels=blocks.map(b=>{const c=document.createEl
   s.scale.set(.052,.026,1);s.position.copy(b.center).add(new THREE.Vector3(0,b.ti?2.5:1.5,0));s.renderOrder=5;s.visible=false;s.userData.ti=b.ti;scene.add(s);return s;});}
 function syncModeUI(){const m=state.mode,plan=(m==='stadium'||m==='stand')&&activeScene===scene&&EV.layout!=='concert';
   document.body.classList.toggle('showRings',plan&&xray);
+  floodMat.color.copy(night?HDR('#ffffff',plan&&xray?2.2:(m==='seat'||m==='loge'||m==='fosse'||m==='pitch')?4:9):HDR('#bfc4ca',.9));
   if(plan&&xray&&!blockLabels)buildBlockLabels();
   if(blockLabels)blockLabels.forEach((s,i)=>{const b=blocks[i];s.visible=plan&&xray&&!b.closed&&(RING<0||s.userData.ti===RING)&&(m==='stadium'||b.stand===state.stand);});
   const key=m+RING;if(RING>=0&&key!==lastRingMode)repaintAll();lastRingMode=key;invalidate(3);}
