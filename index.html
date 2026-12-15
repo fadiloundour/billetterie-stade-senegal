@@ -650,6 +650,9 @@ body.touch #ticket.fold .t-fold,body.touch #ticket.fold .t-close{background:#EFE
 
 body.inroom:not(.touch) .legend{opacity:0;transform:translateX(-18px);pointer-events:none}
 
+body.inroute:not(.touch) .ctrls{opacity:0;pointer-events:none;transform:translateY(12px)}
+body:not(.touch) .ctrls{transition:opacity .3s ease,transform .45s cubic-bezier(.22,1,.36,1)}
+
 #gate{position:fixed;inset:0;z-index:100;background:radial-gradient(ellipse at 50% 30%,#14201a,#070a08 70%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 #gate.on{display:flex}
 #gate b{font-family:var(--disp);font-size:28px;letter-spacing:-.028em;font-weight:750}
@@ -850,7 +853,7 @@ const gradeMat=new THREE.ShaderMaterial({vertexShader:VS,depthTest:false,depthWr
     gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);}`});
 const GRADES={
   day:{exposure:.95,bloom:.22,sat:1.16,contrast:1.1,vig:.32,sh:[-.018,.006,.03],hi:[.035,.016,-.012]},
-  dusk:{exposure:1.0,bloom:.42,sat:1.2,contrast:1.12,vig:.38,sh:[-.02,0,.035],hi:[.06,.022,-.03]},
+  dusk:{exposure:.92,bloom:.48,sat:1.18,contrast:1.14,vig:.42,sh:[-.01,-.005,.04],hi:[.1,.035,-.05]},
   night:{exposure:1.15,bloom:.95,sat:1.18,contrast:1.08,vig:.42,sh:[-.01,0,.03],hi:[.03,.012,-.01]},
   room:{exposure:.8,bloom:.45,sat:1.08,contrast:1.05,vig:.36,sh:[-.012,.004,.02],hi:[.03,.014,-.008]}
 };
@@ -1027,8 +1030,16 @@ const stage=new THREE.Group();stage.visible=false;scene.add(stage);
  const top=new THREE.Mesh(new THREE.BoxGeometry(14,1.4,46),steel);top.position.set(-50,22,0);stage.add(top);
  const beam=new THREE.MeshBasicMaterial({color:HDR('#ffe2a0',1.2),transparent:true,opacity:.035,depthWrite:false,side:DS,blending:THREE.AdditiveBlending});
  for(let i=0;i<8;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(4,22,16,1,true),beam);c.position.set(-44,11,-18+i*5.2);c.rotation.z=-0.35;stage.add(c);}
- const crowdM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.26,1.7,6),std({color:0xffffff,roughness:.9}),700);const dm=new THREE.Object3D();
- for(let i=0;i<700;i++){dm.position.set(-34+Math.pow(rand(),1.4)*70,1.0,(rand()*2-1)*30);dm.updateMatrix();crowdM.setMatrixAt(i,dm.matrix);crowdM.setColorAt(i,C(['#1d1d1f','#e8e8e8','#c43b2f','#0f9d47','#f2c400','#2f5d8c'][(rand()*6)|0]));}stage.add(crowdM);}
+ const pBody=(()=>{const lathe=new THREE.LatheGeometry([[0,.82],[.15,.84],[.165,1.0],[.17,1.2],[.19,1.36],[.15,1.44],[.06,1.47],[0,1.47]].map(([a,b])=>new THREE.Vector2(a,b)),7).scale(1,1,.62);
+    const parts=[lathe];for(const sd of [-1,1]){const l=new THREE.CylinderGeometry(.065,.06,.84,6);l.translate(sd*.085,.42,0);parts.push(l);
+      const up=rand()<.5;const a=new THREE.CylinderGeometry(.045,.04,.62,5);a.translate(0,.31,0);a.rotateZ(sd*(up?-.35:-2.75));a.translate(sd*.2,1.4,0);parts.push(a);}
+    const g=mergeGeos(parts);const P=g.attributes.position,col=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const v=P.getY(i)<.83?.2:1;col[i*3]=col[i*3+1]=col[i*3+2]=v;}g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;})();
+  const pHead=(()=>{const g=new THREE.SphereGeometry(.1,8,6).scale(.9,1.12,.98).translate(0,1.61,0);const P=g.attributes.position,col=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const hair=P.getY(i)>1.65||(P.getY(i)>1.56&&P.getZ(i)<-.04);const v=hair?.16:1;col[i*3]=col[i*3+1]=col[i*3+2]=v;}g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;})();
+  const NC=760,crowdM=new THREE.InstancedMesh(pBody,std({color:0xffffff,roughness:.9,vertexColors:true}),NC),crowdH=new THREE.InstancedMesh(pHead,std({color:0xffffff,roughness:.85,vertexColors:true}),NC);const dm=new THREE.Object3D();
+  const SKIN=['#5a3a26','#4a2f1f','#6b4630','#7a5238','#3d281b','#8a6045'].map(C),SHIRT=['#1d1d1f','#e8e8e8','#c43b2f','#0f9d47','#f2c400','#2f5d8c','#ffffff','#0b5d3b'].map(C);let k=0;
+  for(let i=0;i<NC*3&&k<NC;i++){const x=-34+Math.pow(rand(),1.4)*70,z=(rand()*2-1)*30;if(Math.hypot(x+6,z-5)<3.2)continue;const sc=.92+rand()*.16;dm.position.set(x,.2,z);dm.rotation.set(0,-Math.PI/2+(rand()-.5)*.9,0);dm.scale.set(sc,sc,sc);dm.updateMatrix();
+    crowdM.setMatrixAt(k,dm.matrix);crowdH.setMatrixAt(k,dm.matrix);crowdM.setColorAt(k,SHIRT[(rand()*SHIRT.length)|0]);crowdH.setColorAt(k,SKIN[(rand()*SKIN.length)|0]);k++;}
+  crowdM.count=crowdH.count=k;stage.add(crowdM);stage.add(crowdH);}
 const arena=new THREE.Group();arena.visible=false;scene.add(arena);
 {const sand=new THREE.Mesh(new THREE.CircleGeometry(11,64),std({color:C('#d9b77d'),roughness:1}));sand.rotation.x=-Math.PI/2;sand.position.y=0.2;arena.add(sand);
  const bags=new THREE.Mesh(new THREE.TorusGeometry(11.3,0.45,8,64),std({color:C('#c9a36a'),roughness:1}));bags.rotation.x=Math.PI/2;bags.position.y=0.45;arena.add(bags);
@@ -1433,7 +1444,7 @@ function marbleTex(base,vein,rep,tile){return canvasTex(1024,1024,(x,w,h)=>{x.fi
   x.strokeStyle='rgba(0,0,0,.28)';x.lineWidth=2;for(let i=0;i<=1024;i+=tile){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();}for(let j=0;j<=1024;j+=tile/2){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke();}},{repeat:rep});}
 function pLight(s,x,y,z,col,int,dist){const l=new THREE.PointLight(col,int,dist,2);l.position.set(x,y,z);s.add(l);}
 function downlights(s,W,D,H,step){const g=new THREE.InstancedMesh(new THREE.CircleGeometry(.09,16),new THREE.MeshBasicMaterial({color:HDR('#fff3dc',6),side:DS}),400);const dm=new THREE.Object3D();let n=0;for(let x=-W/2+step/2;x<W/2;x+=step)for(let z=-D/2+step/2;z<D/2;z+=step){if(n>=400)break;dm.position.set(x,H-0.01,z);dm.rotation.set(Math.PI/2,0,0);dm.updateMatrix();g.setMatrixAt(n++,dm.matrix);}g.count=n;s.add(g);}
-let windowRT=null;
+let windowRT=null,windowMat=null;
 const ROOMS={
   salon:{name:'Salon présidentiel',sub:'Loges VIP · Tribune officielle',build(){
     const W=16,D=12,H=4.2;const wm=woodMap.clone();wm.needsUpdate=true;wm.wrapS=wm.wrapT=THREE.RepeatWrapping;wm.repeat.set(5,1);
@@ -1468,7 +1479,7 @@ const ROOMS={
     plane(W,2.4,std({color:C('#1f2022'),roughness:.7}),s,[0,H-.05,0],[Math.PI/2,0,0]);plane(W,.08,new THREE.MeshBasicMaterial({color:HDR('#ffffff',3),side:DS}),s,[0,H-.07,0],[Math.PI/2,0,0]);
     const warm=new THREE.MeshBasicMaterial({color:HDR('#ffd79a',2.4),side:DS});plane(W,.12,warm,s,[0,H-.6,-7.9],[0,0,0]);
     if(!windowRT)windowRT=renderWindowView();
-    plane(W-.4,3.6,new THREE.MeshBasicMaterial({map:windowRT.texture,color:new THREE.Color(1.1,1.1,1.1)}),s,[0,2.2,7.98],[0,Math.PI,0]);
+    windowMat=new THREE.MeshBasicMaterial({map:windowRT.texture,color:new THREE.Color(1.1,1.1,1.1)});windowMat.color.setScalar(night?.42:1.1);plane(W-.4,3.6,windowMat,s,[0,2.2,7.98],[0,Math.PI,0]);
     for(let x=-16.5;x<=16.5;x+=3)B(.12,4.6,.2,std({color:C('#2a2c2e'),metalness:.6,roughness:.3}),x,2.3,7.85,s);
     const yel=std({color:C('#efb21c'),roughness:.55});
     [-12,-4,4,12].forEach(x=>{B(1.2,H,1.2,yel,x,H/2,-5.2,s);plane(1.5,.85,std({color:C('#111'),roughness:.2,metalness:.5}),s,[x,2.4,-4.59],[0,0,0]);plant(s,x+1.2,-5.0,1.2);});
@@ -1704,7 +1715,7 @@ const ROOMS={
     return{scene:s,views:[{p:[5.8,1.7,5.4],l:[-2.6,1.1,-5.5]},{p:[-6,1.7,5.2],l:[2.5,1.2,-5]}]};}}
 };
 function woodMapStd(){const wm=woodMap.clone();wm.needsUpdate=true;wm.wrapS=wm.wrapT=THREE.RepeatWrapping;wm.repeat.set(3,1);return std({map:wm,roughness:.5});}
-function renderWindowView(){const rt=new THREE.WebGLRenderTarget(1024,384,{type:POST?THREE.HalfFloatType:THREE.UnsignedByteType});const c2=new THREE.PerspectiveCamera(60,1024/384,0.3,4000);const q=ringAt(0.25,25.5);c2.position.set(q[0]-8,13.2,q[1]);c2.lookAt(-8,6,-40);
+function renderWindowView(old){const rt=old||new THREE.WebGLRenderTarget(1024,384,{type:POST?THREE.HalfFloatType:THREE.UnsignedByteType});const c2=new THREE.PerspectiveCamera(60,1024/384,0.3,4000);const q=ringAt(0.25,25.5);c2.position.set(q[0]-8,13.2,q[1]);c2.lookAt(-8,6,-40);
   const prev=roofOpacity;setRoofOpacity(1);renderer.setRenderTarget(rt);renderer.render(scene,c2);renderer.setRenderTarget(null);setRoofOpacity(prev);return rt;}
 
 /* ============ CAMÉRA ============ */
@@ -1842,7 +1853,7 @@ async function goLoge(li){await leaveRoom();clearHover();hideTicket();resetPick(
   if(state.mode!=='loge'||state.loge!==li)return;await settle();lastSnap=await snapshotAsync();if(state.mode!=='loge'||state.loge!==li)return;showTicketLoge(li,lastSnap);setHint('Glissez pour <b>regarder autour</b> de vous');}
 async function goPitch(){await leaveRoom();clearHover();hideTicket();resetPick();dropSeat();if(EV.layout==='football'&&!matchOn){setMatch(true,true);autoMatch=true;}showSold(false);state.mode='pitch';state.stand=null;state.block=null;crumbs();setHint('Face au <b>12e Gaïndé</b> · glissez pour regarder autour');
   setFov(true);return flyTo(new THREE.Vector3(-4,1.75,36.8),new THREE.Vector3(0,9,-60),{ctrl:'look',lift:30});}
-async function goRoom(id,vi=0){clearHover();hideTicket();resetPick();if(flight&&flight.res){flight.res();flight=null;}
+async function goRoom(id,vi=0){if(id==='resto'&&windowRT)try{renderWindowView(windowRT);if(windowMat)windowMat.color.setScalar(night?.42:1.1);}catch(e){}clearHover();hideTicket();resetPick();if(flight&&flight.res){flight.res();flight=null;}
   const R=ROOMS[id];if(!R.data)R.data=R.build();
   await fade(true);state.mode='room';state.room=id;state.roomView=vi;state.stand=null;state.block=null;activeScene=R.data.scene;setGrade('room');
   fovTo=null;cam.fov=portrait()?70:58;cam.updateProjectionMatrix();invalidate();const v=R.data.views[vi];view.pos.set(...v.p);view.look.set(...v.l);view.ctrl='look';
@@ -2058,7 +2069,7 @@ function sendLead(list,method){const B=BUYER;if(!B||!B.email||B.bot)return;const
   try{const q=JSON.parse(localStorage.getItem('sds_leads')||'[]');q.push(lead);localStorage.setItem('sds_leads',JSON.stringify(q.slice(-50)));}catch(_){}
   if(!CONTACT_ENDPOINT)return;try{fetch(CONTACT_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(lead),keepalive:true});}catch(_){}}
 function payStep(tot){
-  openModal(`<header><h3>Paiement</h3><button class="x" aria-label="Fermer">${I('x')}</button></header>${stepper(1)}<p>Total : <b>${fmt(tot)}</b>. Choisissez un moyen de paiement — dans cette démonstration, rien n'est débité.</p><div class="pay"><button data-m="Wave"><span class="pl"><img src="${PAYLOGO.wave}" alt="Wave" style="height:30px"></span><small>Mobile money</small></button><button data-m="Orange Money"><span class="pl"><img src="${PAYLOGO.om}" alt="Orange Money" style="height:28px"></span><small>Mobile money</small></button><button data-m="Free Money"><span class="pl"><img src="${PAYLOGO.free}" alt="Free Money" style="height:26px"></span><small>Mobile money</small></button><button data-m="Carte bancaire"><span class="pl"><img src="${PAYLOGO.visa}" alt="Visa" style="height:17px"><img src="${PAYLOGO.mc}" alt="Mastercard" style="height:26px"></span><small>Carte bancaire</small></button></div><div class="fine">Concept non officiel : aucune coordonnée n'est demandée, aucun paiement n'est effectué.</div>`);
+  openModal(`<header><h3>Paiement</h3><button class="x" aria-label="Fermer">${I('x')}</button></header>${stepper(1)}<p>Total : <b>${fmt(tot)}</b>. Choisissez un moyen de paiement — dans cette démonstration, rien n'est débité.</p><div class="pay"><button data-m="Wave"><span class="pl"><img src="${PAYLOGO.wave}" alt="Wave" style="height:30px"></span><small>Mobile money</small></button><button data-m="Orange Money"><span class="pl"><img src="${PAYLOGO.om}" alt="Orange Money" style="height:28px"></span><small>Mobile money</small></button><button data-m="Free Money"><span class="pl"><img src="${PAYLOGO.free}" alt="Free Money" style="height:26px"></span><small>Mobile money</small></button><button data-m="Carte bancaire"><span class="pl"><img src="${PAYLOGO.visa}" alt="Visa" style="height:17px"><img src="${PAYLOGO.mc}" alt="Mastercard" style="height:26px"></span><small>Carte bancaire</small></button></div><div class="fine">Concept non officiel : aucun paiement n'est effectué, rien n'est débité.</div>`);
   modal.querySelectorAll('.pay button').forEach(b=>b.onclick=()=>{const m=b.dataset.m,lg=b.querySelector('.pl').innerHTML;openModal(`<header><h3>${m}</h3></header><div class="pay"><span class="pl" style="display:flex;justify-content:center;align-items:center;gap:12px;height:44px;grid-column:1/-1">${lg}</span></div><div class="spin"></div><p style="text-align:center">Paiement simulé…</p>`);mmConfirm(m,lg,tot);});}
 function mmConfirm(m,lg,tot){const card=m==='Carte bancaire',code=String(100000+Math.floor(Math.random()*899999)).slice(0,6);
   openModal(`<header><h3>${m}</h3></header>${stepper(1)}<div class="mm"><div class="mmlogo">${lg}</div><div class="phone"><div class="pnotif"><b>${card?'Votre banque':m}</b><span>${card?'Validez l’achat de':'Demande de paiement de'} ${fmt(tot)} · Teranga Tickets</span><em>${card?'Code 3-D Secure':'Référence'} ${code}</em></div><div class="pbar"><i></i></div></div>
@@ -2172,7 +2183,7 @@ let MOOD='day';function setNight(n){night=n;MOOD=n?'night':'day';skyMat.color.se
   groundMat.color.set(n?0x2c2f35:0xffffff);signNight=n;makeSign();if(activeScene===scene)setGrade(n?'night':'day');}
 function evMood(ev){const m=/(\d{1,2}) h/.exec(ev.date||'');const h=m?+m[1]:15;return h>=19?'night':h>=17?'dusk':'day';}
 function setMood(m){setNight(m==='night');if(m!=='dusk')return;MOOD='dusk';skyMat.color.set(0xffc49a);scene.background.set(0xd9a47a);scene.fog.color.set(0xe0b48c);
-  sun.color.set(0xffa25c);sun.intensity=2.2;hemi.color.set(0xf2c9a0);hemi.intensity=.5;underMat.emissive.copy(C('#9a6a40'));if(activeScene===scene)setGrade('dusk');renderer.shadowMap.needsUpdate=true;invalidate();}
+  sun.color.set(0xff8a3c);sun.intensity=1.7;hemi.color.set(0xe8a874);hemi.groundColor&&hemi.groundColor.set(0x4a3320);hemi.intensity=.38;underMat.emissive.copy(C('#9a6a40'));if(activeScene===scene)setGrade('dusk');renderer.shadowMap.needsUpdate=true;invalidate();}
 $('#nightBtn').onclick=()=>setNight(!night);
 let tourToken=0,touring=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2517,12 +2528,12 @@ function buildRoute(kind){clearRouteMeshes();const info=routeInfo(),gq=ringAt(in
     steps=[{t:'Sortie Diamniadio · autoroute à péage',s:'Quittez l’autoroute et suivez « Stade du Sénégal ». Accès conseillé 2 h avant le coup d’envoi.',p:P0,h:90,d:150},
       {t:'Anneau routier du stade',s:'Contournez le stade jusqu’au parking indiqué. Suivez la ligne bleue.',p:ring[Math.floor(ring.length/2)],h:70,d:110},
       {t:'Parking '+LOTNAMES[li],s:`Garez-vous sous les ombrières solaires. ≈ ${min} min à pied jusqu’à votre place (ligne verte).`,p:lot,h:48,d:75},
-      {t:'Porte '+info.gate,s:'Contrôle de sécurité et scan du billet (QR code). Gardez votre billet ouvert sur le téléphone.',p:gate,h:16,d:34},
+      {t:'Porte '+info.gate,s:'Contrôle de sécurité et scan du billet (QR code). Gardez votre billet ouvert sur le téléphone.',p:gate,h:26,d:62},
       {t:info.label,s:'Suivez la signalétique jusqu’à votre place. Bon match !',p:info.dest,cam:info.cam}];}
   else{const plaza=ringAt(.25,90),walk=[STOP.clone().setY(.6),V3(plaza[0],.6,plaza[1]),...arc(.25,info.u,76,.6,24),...inside(info)];walkLen=tube(walk,routeTexW,.6);const min=Math.max(2,Math.round(walkLen/1.25/60));
     steps=[{t:'Arrêt des navettes TER',s:'Arrêt illustratif. Navettes depuis la gare TER de Diamniadio les jours d’événement.',p:STOP.clone(),h:40,d:70},
       {t:'Parvis piéton',s:`Traversez le parvis. ≈ ${min} min à pied jusqu’à votre place (ligne verte).`,p:V3(plaza[0],.6,plaza[1]),h:40,d:60},
-      {t:'Porte '+info.gate,s:'Contrôle de sécurité et scan du billet (QR code).',p:gate,h:16,d:34},
+      {t:'Porte '+info.gate,s:'Contrôle de sécurité et scan du billet (QR code).',p:gate,h:26,d:62},
       {t:info.label,s:'Suivez la signalétique jusqu’à votre place. Bon match !',p:info.dest,cam:info.cam}];}
   if(info.slot){const n=steps.length;steps[n-2].t='Entrée '+info.entry+' → Porte '+info.gate;steps[n-2].s=(info.slot.prio?'Accès prioritaire '+info.slot.txt:'Créneau conseillé '+info.slot.txt)+` · attente ≈ ${info.slot.wait} min. Tourniquets : présentez le QR code de votre billet.`;}
   if(info.pmr){const n=steps.length;steps[n-2].t='Entrée '+info.entry+' (PMR) → Porte '+info.gate;steps[n-2].s='Entrée prioritaire et scan du billet (QR code). Un agent d’accueil vous accompagne jusqu’à l’ascenseur.';
@@ -2556,7 +2567,7 @@ const PHRASES=[['Vue indisponible','View unavailable'],['Vue réaliste 360°','R
 ['Au ras de la pelouse, face au 12e Gaïndé','At pitch level, facing the 12e Gaïndé'],['Bord terrain','Pitchside'],['Salon présidentiel','Presidential lounge'],['Boiseries, marbre, cuir','Wood panelling, marble, leather'],['Bar, salons, vue sur le stade','Bar, lounges, stadium view'],['Vestiaire des Lions','Lions’ dressing room'],['Côté joueurs','Players’ side'],['Salle de presse','Press room'],['Conférences d’après-match','Post-match press conferences'],["Conférences d'après-match",'Post-match press conferences'],['Le parcours complet, en automatique','The full journey, automatically'],
 ['Loges VIP · Tribune officielle','VIP boxes · Main stand'],['Espace réceptif · niveau des loges','Hospitality area · box level'],['Retour au stade','Back to the stadium'],['Revenir au stade','Back to the stadium'],
 ['Démonstration : aucun paiement n\'est demandé ni encaissé.','Demo: no payment is requested or taken.'],['Valider la commande','Checkout'],['Votre panier est vide.','Your cart is empty.'],['Choisissez une tribune, un bloc puis votre siège.','Pick a stand, a block, then your seat.'],
-['. Choisissez un moyen de paiement — dans cette démonstration, rien n\'est débité.','. Choose a payment method — nothing is charged in this demo.'],['Total : ','Total: '],['Concept non officiel : aucune coordonnée n\'est demandée, aucun paiement n\'est effectué.','Unofficial concept: no details are requested and no payment is made.'],
+['. Choisissez un moyen de paiement — dans cette démonstration, rien n\'est débité.','. Choose a payment method — nothing is charged in this demo.'],['Total : ','Total: '],['Concept non officiel : aucun paiement n\'est effectué, rien n\'est débité.','Unofficial concept: no payment is made, nothing is charged.'],
 ['. Vos billets sont prêts au format portefeuille et restent disponibles dans « Mes billets ».','. Your tickets are ready in wallet format and stay available in “My tickets”.'],['Paiement simulé via ','Simulated payment via '],['⬇ Enregistrer en image','⬇ Save as image'],
 ['Sur téléphone : appui long sur le billet puis « Enregistrer l’image ». Faites défiler pour voir tous vos billets.','On mobile: long-press the ticket, then “Save image”. Swipe to see all your tickets.'],['Préparation du billet…','Preparing ticket…'],['Aucun billet pour l’instant.','No tickets yet.'],['Choisissez une place, ajoutez-la au panier et validez la commande.','Pick a seat, add it to the cart and check out.'],['Billets enregistrés sur cet appareil. ','Tickets saved on this device. '],['Exemplaires de démonstration, non valables pour l’entrée.','Demo copies, not valid for entry.'],
 ['Lions du Sénégal — Adversaire','Senegal Lions — Opponent'],['Finale de la Coupe du Sénégal','Senegal Cup Final'],['Nuit du Mbalax — Concert','Mbalax Night — Concert'],['Grand gala de lutte','Grand wrestling gala'],['Match amical','Friendly match'],['Finale de Coupe','Cup final'],['Gala de lutte','Wrestling gala'],
@@ -2659,8 +2670,9 @@ function buildBlockLabels(){blockLabels=blocks.map(b=>{const c=document.createEl
 function syncModeUI(){const m=state.mode,plan=(m==='stadium'||m==='stand')&&activeScene===scene&&EV.layout!=='concert';
   document.body.classList.toggle('showRings',plan&&xray);
   document.body.classList.toggle('inroom',m==='room'||m==='route');
-  floodMat.visible=!(plan&&xray);
-  floodMat.color.copy(night?HDR('#ffffff',plan&&xray?2.2:(m==='seat'||m==='loge'||m==='fosse'||m==='pitch')?4:9):HDR('#bfc4ca',.9));
+  document.body.classList.toggle('inroute',m==='route');
+  const pv=(m==='stadium'||m==='stand')&&activeScene===scene&&xray;floodMat.visible=!pv;
+  floodMat.color.copy(night?HDR('#ffffff',pv?2.2:(m==='seat'||m==='loge'||m==='fosse'||m==='pitch')?4:9):HDR('#bfc4ca',.9));
   if(plan&&xray&&!blockLabels)buildBlockLabels();
   if(blockLabels)blockLabels.forEach((s,i)=>{const b=blocks[i];s.visible=plan&&xray&&!b.closed&&(RING<0||s.userData.ti===RING)&&(m==='stadium'||b.stand===state.stand);});
   const key=m+RING;if(RING>=0&&key!==lastRingMode)repaintAll();lastRingMode=key;invalidate(3);}
