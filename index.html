@@ -2671,7 +2671,7 @@ function syncModeUI(){const m=state.mode,plan=(m==='stadium'||m==='stand')&&acti
   document.body.classList.toggle('showRings',plan&&xray);
   document.body.classList.toggle('inroom',m==='room'||m==='route');
   document.body.classList.toggle('inroute',m==='route');
-  const pv=(m==='stadium'||m==='stand')&&activeScene===scene&&xray;floodMat.visible=!pv;
+  const pv=(m==='stadium'||m==='stand')&&activeScene===scene;floodMat.visible=!pv;
   floodMat.color.copy(night?HDR('#ffffff',pv?2.2:(m==='seat'||m==='loge'||m==='fosse'||m==='pitch')?4:9):HDR('#bfc4ca',.9));
   if(plan&&xray&&!blockLabels)buildBlockLabels();
   if(blockLabels)blockLabels.forEach((s,i)=>{const b=blocks[i];s.visible=plan&&xray&&!b.closed&&(RING<0||s.userData.ti===RING)&&(m==='stadium'||b.stand===state.stand);});
